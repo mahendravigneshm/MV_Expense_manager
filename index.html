@@ -223,15 +223,42 @@ margin:0 0 10px;cursor:pointer;text-transform:none;letter-spacing:0}
 padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
 .k.red{background:#FDEEEB;color:#B5402C}.k.amber{background:#FFF8E6;color:#8A6314}
 .k.green{background:#EAF6EF;color:#217A54}.k.blue{background:#EDF3FA;color:#2A5B8C}
-.mv{border-radius:12px;padding:12px 13px;margin-bottom:11px;border:1px solid var(--line);border-left-width:4px}
+.mv{display:flex;gap:11px;align-items:flex-start;border-radius:12px;padding:12px 13px;margin-bottom:11px;border:1px solid var(--line);border-left-width:4px}
+.mv .mvi{flex-shrink:0;width:22px;height:22px;margin-top:1px}
+.mv .mvi svg{width:22px;height:22px;display:block}
 .mv .mvh{font-weight:600;font-size:14.5px;margin-bottom:3px;font-variant-numeric:tabular-nums}
 .mv .mvs{font-size:12px;color:var(--muted);line-height:1.5}
-.mv.red{background:#FDEEEB;border-left-color:#B5402C}
-.mv.amber{background:#FFF8E6;border-left-color:#D98E2B}
-.mv.green{background:#EAF6EF;border-left-color:#217A54}
-.mv.blue{background:#EDF3FA;border-left-color:#2A5B8C}
-.kpi .sub{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.3}
-.kpi .val.pos{color:#217A54}.kpi .val.neg{color:#B5402C}
+.mv.red{background:#FDEEEB;border-left-color:#B5402C}.mv.red .mvi{color:#B5402C}
+.mv.amber{background:#FFF8E6;border-left-color:#D98E2B}.mv.amber .mvi{color:#D98E2B}
+.mv.green{background:#EAF6EF;border-left-color:#217A54}.mv.green .mvi{color:#217A54}
+.mv.blue{background:#EDF3FA;border-left-color:#2A5B8C}.mv.blue .mvi{color:#2A5B8C}
+.ikrow{display:flex;align-items:center;gap:10px}
+.ikon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ikon svg{width:15px;height:15px;display:block}
+.ikon.spend{background:#FDEEEB;color:#B5402C}
+.ikon.income{background:#EAF6EF;color:#217A54}
+.savecard{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-top:9px;position:relative;overflow:hidden}
+.savecard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,#D98E2B);opacity:.0}
+.savecard .ring{position:relative;width:80px;height:80px;flex-shrink:0}
+.savecard .ring svg{width:80px;height:80px;transform:rotate(-90deg)}
+.savecard .ring circle{transition:stroke-dashoffset .5s ease,stroke .3s}
+.savecard .ring .rc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:600}
+.savinfo{flex:1;min-width:0}
+.savinfo .lbl{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.savbd{font-size:12.5px;margin:3px 0 9px;line-height:1.4;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:7px;background:var(--line);border-radius:4px}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .5s ease,background .3s}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--muted);left:20%;opacity:.55}
+.savnote{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+.delta{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta.bad{background:#FDEEEB;color:#B5402C}
+.delta.good{background:#EAF6EF;color:#217A54}
+.delta.flat{background:var(--line);color:var(--muted)}
+.donutctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donutctr .dt{font-family:"Fraunces",Georgia,serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.donutctr .dl{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+h2 .h2i{display:inline-flex;vertical-align:-2px;margin-right:7px;color:var(--accent,#D98E2B)}
+h2 .h2i svg{width:15px;height:15px;display:block}
 .note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:9px}
 .chartbox{position:relative;height:230px}.chartbox.tall{height:275px}
 .empty{text-align:center;color:var(--muted);font-size:14px;padding:24px 10px;line-height:1.6}
@@ -309,19 +336,37 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
   </div>
   <div class="mv blue" id="dashVerdict" style="display:none"></div>
   <div class="kpis">
-    <div class="kpi"><div class="lbl">Month spend</div><div class="val num" id="kSpend">—</div></div>
-    <div class="kpi"><div class="lbl">Month income</div><div class="val num" id="kIncome">—</div></div>
-    <div class="kpi"><div class="lbl">Saved this month</div><div class="val num" id="kSaved">—</div><div class="sub" id="kSavedSub">—</div></div>
+    <div class="kpi"><div class="ikrow">
+      <span class="ikon spend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 9v8H9"/></svg></span>
+      <div><div class="lbl">Month spend</div><div class="val num" id="kSpend">—</div><span class="delta" id="kSpendD"></span></div></div></div>
+    <div class="kpi"><div class="ikrow">
+      <span class="ikon income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 15V7h8"/></svg></span>
+      <div><div class="lbl">Month income</div><div class="val num" id="kIncome">—</div><span class="delta" id="kIncomeD"></span></div></div></div>
   </div>
-  <h2>Spend vs income · last 12 months</h2>
+  <div class="savecard" id="saveCard">
+    <div class="ring">
+      <svg viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" stroke-width="8"/>
+        <circle id="savRing" cx="40" cy="40" r="34" fill="none" stroke="#217A54" stroke-width="8" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+      </svg>
+      <span class="rc" id="kSaved">—</span>
+    </div>
+    <div class="savinfo">
+      <div class="lbl">Saved this month</div>
+      <div class="savbd" id="kSavedSub">—</div>
+      <div class="meter"><span class="fill" id="savMeter" style="width:0"></span><i class="tick"></i></div>
+      <div class="savnote">Tick marks the 20% target</div>
+    </div>
+  </div>
+  <h2><span class="h2i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></span>Spend vs income · last 12 months</h2>
   <div class="card"><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
-  <h2>Where the money went</h2>
+  <h2><span class="h2i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 109 9h-9z"/><path d="M12 3v9h9"/></svg></span>Where the money went</h2>
   <div class="segwrap" id="donutSeg">
     <button class="seg on" data-seg="all">All</button>
     <button class="seg" data-seg="ess">Essential</button>
     <button class="seg" data-seg="disc">Discretionary</button>
   </div>
-  <div class="card"><div class="chartbox"><canvas id="chDonut"></canvas></div>
+  <div class="card"><div class="chartbox"><canvas id="chDonut"></canvas><div class="donutctr" id="donutCenter"></div></div>
     <div id="donutLegend"></div></div>
 
   <details id="insightBox">
@@ -693,6 +738,15 @@ function spendFor(m,c){
 }
 function invAmt(m){return spendFor(m,"Investment");}          /* money moved into investments = saved, not spent */
 function consumption(m){return totalSpend(m)-invAmt(m);}       /* true spending, with investing taken out */
+function setDelta(id,cur,prev,goodWhenDown){
+  const e=$(id);if(!e)return;
+  if(prev==null||prev<=0){e.textContent="";e.className="delta";return;}
+  const d=Math.round((cur-prev)/prev*100);
+  if(d===0){e.textContent="— vs last mo";e.className="delta flat";return;}
+  const up=d>0, good=goodWhenDown?!up:up;
+  e.textContent=(up?"↑":"↓")+Math.abs(d)+"% vs last mo";
+  e.className="delta "+(good?"good":"bad");
+}
 function breakdown(m){
   const o={};const i=HIST.months.indexOf(m);
   if(i>=0)for(const c in HIST.spend){if(HIST.spend[c][i]>0)o[normCat(c)]=(o[normCat(c)]||0)+HIST.spend[c][i]}
@@ -713,10 +767,11 @@ function renderDash(){
   const sp=totalSpend(m),inc=totalIncome(m),bd=breakdown(m);
   $("kSpend").textContent=fmt(sp);$("kIncome").textContent=fmt(inc);
   const cons=consumption(m), inv=invAmt(m), cash=inc-sp, saved=inc-cons, sr=inc>0?Math.round(saved/inc*100):null;
-  const kse=$("kSaved");
-  kse.textContent=sr!=null?sr+"%":"—";
-  kse.classList.remove("pos","neg");
-  if(sr!=null)kse.classList.add(saved>=0?"pos":"neg");
+  const col=sr==null?"var(--muted)":(sr>=20?"#217A54":sr>=0?"#D98E2B":"#B5402C");
+  const ks=$("kSaved");ks.textContent=sr!=null?sr+"%":"—";ks.style.color=col;
+  {const C=213.6, cl=Math.max(0,Math.min(100,sr||0));
+   const ring=$("savRing");if(ring){ring.style.stroke=col;ring.style.strokeDashoffset=C*(1-cl/100);}
+   const mtr=$("savMeter");if(mtr){mtr.style.width=cl+"%";mtr.style.background=col;}}
   {const mo=allMonths(),mi=mo.indexOf(m);
    const pr=mo.slice(Math.max(0,mi-6),mi)
      .map(p=>{const pi=totalIncome(p);return pi>0?(pi-consumption(p))/pi*100:null}).filter(v=>v!=null);
@@ -727,10 +782,19 @@ function renderDash(){
    else if(inv>0)sub=fmt(cash)+" cash + "+fmt(inv)+" invested";
    else sub=fmt(saved)+" kept";
    if(sr!=null&&avg!=null)sub+=` · ${sr>=avg?"↑":"↓"} vs ${avg}% avg`;
-   $("kSavedSub").textContent=sub;}
+   $("kSavedSub").textContent=sub;
+   const pm=mi>0?mo[mi-1]:null;
+   setDelta("kSpendD",sp,pm?totalSpend(pm):null,true);
+   setDelta("kIncomeD",inc,pm?totalIncome(pm):null,false);}
   const v=monthlyVerdict(m),mv=$("dashVerdict");
-  if(mv){mv.className="mv "+v.tone;mv.style.display="";
-    mv.innerHTML=`<div class="mvh">${v.head}</div><div class="mvs">${v.sub}</div>`;}
+  if(mv){
+    const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">',
+      ICON={green:S+'<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/></svg>',
+            amber:S+'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+            red:S+'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+            blue:S+'<circle cx="12" cy="12" r="9"/><path d="M12 11.5v4.5M12 8v.01"/></svg>'};
+    mv.className="mv "+v.tone;mv.style.display="";
+    mv.innerHTML=`<span class="mvi">${ICON[v.tone]||ICON.blue}</span><div><div class="mvh">${v.head}</div><div class="mvs">${v.sub}</div></div>`;}
 
   const months=allMonths(),i=months.indexOf(m),win=months.slice(Math.max(0,i-11),i+1);
   if(charts.trend)charts.trend.destroy();
@@ -771,6 +835,9 @@ function renderDash(){
      <span class="pc"></span></div></div>
      <div class="lghint">Tap any category to see the entries behind it.</div>`:"";
   lg.querySelectorAll(".lgi").forEach((b,i)=>b.onclick=()=>toggleDonutCat(b,$("dd-"+i),m));
+  const dc=$("donutCenter");
+  if(dc){const lbl=donutSeg==="all"?"Total":donutSeg==="ess"?"Essential":"Discretionary";
+    dc.innerHTML=segTotal>0?`<span class="dt">${fmt(segTotal)}</span><span class="dl">${lbl} · ${m}</span>`:"";}
 
   renderInsights();
 }
