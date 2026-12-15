@@ -691,6 +691,8 @@ function spendFor(m,c){
   data.txns.forEach(t=>{if(t.type!=="income"&&normCat(t.cat)===c&&monthLabel(t.date)===m)v+=t.amt});
   return v;
 }
+function invAmt(m){return spendFor(m,"Investment");}          /* money moved into investments = saved, not spent */
+function consumption(m){return totalSpend(m)-invAmt(m);}       /* true spending, with investing taken out */
 function breakdown(m){
   const o={};const i=HIST.months.indexOf(m);
   if(i>=0)for(const c in HIST.spend){if(HIST.spend[c][i]>0)o[normCat(c)]=(o[normCat(c)]||0)+HIST.spend[c][i]}
@@ -710,16 +712,20 @@ function renderDash(){
   const m=$("dashMonth").value;if(!m)return;
   const sp=totalSpend(m),inc=totalIncome(m),bd=breakdown(m);
   $("kSpend").textContent=fmt(sp);$("kIncome").textContent=fmt(inc);
-  const saved=inc-sp, sr=inc>0?Math.round(saved/inc*100):null;
+  const cons=consumption(m), inv=invAmt(m), cash=inc-sp, saved=inc-cons, sr=inc>0?Math.round(saved/inc*100):null;
   const kse=$("kSaved");
   kse.textContent=sr!=null?sr+"%":"—";
   kse.classList.remove("pos","neg");
   if(sr!=null)kse.classList.add(saved>=0?"pos":"neg");
   {const mo=allMonths(),mi=mo.indexOf(m);
    const pr=mo.slice(Math.max(0,mi-6),mi)
-     .map(p=>{const pi=totalIncome(p);return pi>0?(pi-totalSpend(p))/pi*100:null}).filter(v=>v!=null);
+     .map(p=>{const pi=totalIncome(p);return pi>0?(pi-consumption(p))/pi*100:null}).filter(v=>v!=null);
    const avg=pr.length?Math.round(pr.reduce((s,v)=>s+v,0)/pr.length):null;
-   let sub=sr==null?"No income logged this month":(saved>=0?fmt(saved)+" kept":fmt(-saved)+" short");
+   let sub;
+   if(sr==null)sub="No income logged this month";
+   else if(saved<0)sub=fmt(-saved)+" short";
+   else if(inv>0)sub=fmt(cash)+" cash + "+fmt(inv)+" invested";
+   else sub=fmt(saved)+" kept";
    if(sr!=null&&avg!=null)sub+=` · ${sr>=avg?"↑":"↓"} vs ${avg}% avg`;
    $("kSavedSub").textContent=sub;}
   const v=monthlyVerdict(m),mv=$("dashVerdict");
@@ -1391,10 +1397,10 @@ function monthlyVerdict(m){
   if(i<0)return{tone:"blue",head:"No data for this month",sub:"Pick a month that has entries."};
   const idx=buildMatrix(months);
   const rec=c=>!ONEOFF.includes(c)&&!NONSPEND.includes(c)&&c!=="Income";
-  const sp=totalSpend(m),inc=totalIncome(m);
-  if(inc>0&&sp>inc)
-    return{tone:"red",head:`Spent ${fmt(sp-inc)} more than you earned`,
-      sub:`${m}: ${fmt(sp)} spent against ${fmt(inc)} income. The gap came out of savings.`};
+  const sp=totalSpend(m),inc=totalIncome(m),cons=consumption(m);
+  if(inc>0&&cons>inc)
+    return{tone:"red",head:`Spent ${fmt(cons-inc)} more than you earned`,
+      sub:`${m}: consumption of ${fmt(cons)} against ${fmt(inc)} income (investing excluded). The gap came out of savings.`};
   const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),h=b.length>>1;return b.length%2?b[h]:(b[h-1]+b[h])/2;};
   let spike=null;
   Object.keys(idx).filter(rec).forEach(c=>{
@@ -1446,12 +1452,13 @@ function renderInsights(){
   const avgSpend=spends.length?spends.reduce((s,v)=>s+v,0)/spends.length:0;
 
   if(inc>0){
-    const rate=Math.round((inc-sp)/inc*100);
+    const cons=consumption(m), saved=inc-cons, rate=Math.round(saved/inc*100), inv=invAmt(m);
+    const tail=inv>0?" incl. "+fmt(inv)+" invested":"";
     if(rate<0)add("red","Spent more than you earned",
-      `${m} spend of ${fmt(sp)} exceeded income of ${fmt(inc)}. Shortfall ${fmt(sp-inc)}, covered from savings or credit.`);
-    else if(rate<10)add("amber","Thin margin this month",
-      `You kept ${rate}% of ${m} income (${fmt(inc-sp)}). A 20% cushion is a healthier target.`);
-    else add("green","Healthy month",`You kept ${rate}% of ${m} income — ${fmt(inc-sp)} unspent.`);
+      `${m} consumption of ${fmt(cons)} exceeded income of ${fmt(inc)} even after counting investments as saving. Shortfall ${fmt(-saved)}.`);
+    else if(rate<20)add("amber","Low savings rate this month",
+      `You saved ${rate}% of ${m} income (${fmt(saved)}${tail}). A 20%+ rate keeps you on track.`);
+    else add("green","Healthy savings rate",`You saved ${rate}% of ${m} income — ${fmt(saved)}${tail}.`);
   }
 
   if(avgSpend>0){
