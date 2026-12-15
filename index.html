@@ -302,7 +302,6 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
     <div class="kpi"><div class="lbl">Month spend</div><div class="val num" id="kSpend">—</div></div>
     <div class="kpi"><div class="lbl">Month income</div><div class="val num" id="kIncome">—</div></div>
     <div class="kpi"><div class="lbl">Top category</div><div class="val" id="kTop" style="font-size:15px">—</div></div>
-    <div class="kpi"><div class="lbl">App entries</div><div class="val num" id="kCount">—</div></div>
   </div>
   <h2>Spend vs income · last 12 months</h2>
   <div class="card"><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
@@ -314,8 +313,6 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
   </div>
   <div class="card"><div class="chartbox"><canvas id="chDonut"></canvas></div>
     <div id="donutLegend"></div></div>
-  <h2>Budget check</h2>
-  <div class="card" id="budgetCheck"></div>
 
   <details id="insightBox">
     <summary><span>Insights &amp; analysis</span><span class="ibadge" id="insightCount">0</span></summary>
@@ -400,7 +397,6 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
   </div>
   <div class="card"><div id="divWrap"><canvas id="chDiv"></canvas></div>
     <div class="tnote">Bars show the change in <strong>average monthly spend</strong>. Red = spending more than before, green = less.</div></div>
-  <div class="card" style="padding:0"><div id="topTable" class="scrollx"></div></div>
 
   <h2>Category by month</h2>
   <div class="msel">
@@ -413,39 +409,6 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
     <span class="t">Amounts in ₹</span>
   </div>
   <div class="card" style="padding:0"><div id="matrixWrap" class="scrollx"></div></div>
-  <h2>Compare a category</h2>
-  <div class="msel"><select id="trendCat"></select><span class="t">Across the same period</span></div>
-  <div class="card"><div class="chartbox"><canvas id="chCat"></canvas></div></div>
-</section>
-
-<!-- CASHFLOW -->
-<section class="pane" id="pane-cashflow">
-  <h2>Cash flow</h2>
-  <div class="banner" id="cfNote"></div>
-  <div class="kpis" style="margin-bottom:6px">
-    <div class="kpi"><div class="lbl">Income</div><div class="val num" id="cfIn">—</div></div>
-    <div class="kpi"><div class="lbl">Spent</div><div class="val num" id="cfOut">—</div></div>
-    <div class="kpi"><div class="lbl">Invested</div><div class="val num" id="cfInv">—</div></div>
-    <div class="kpi"><div class="lbl">Left over</div><div class="val num" id="cfNet">—</div></div>
-  </div>
-  <div class="kpis" style="margin-bottom:6px">
-    <div class="kpi"><div class="lbl">Savings rate (incl. investment)</div><div class="val num" id="cfRate">—</div></div>
-    <div class="kpi"><div class="lbl">Invested / income</div><div class="val num" id="cfInvRate">—</div></div>
-  </div>
-  <h3 style="margin-top:8px">Money in vs out</h3>
-  <div class="card"><div class="chartbox tall"><canvas id="chCashflow"></canvas></div></div>
-  <h3>Running balance</h3>
-  <div class="card"><div class="chartbox"><canvas id="chCumulative"></canvas></div>
-    <div class="tnote" id="cfCumNote"></div></div>
-  <h3>Month by month</h3>
-  <div class="card" style="padding:0"><div id="cfTable" class="scrollx"></div></div>
-</section>
-
-<!-- BUDGET -->
-<section class="pane" id="pane-budget">
-  <h2>Monthly budgets</h2>
-  <div class="card" id="budgetEdit"></div>
-  <button class="btn secondary" id="saveBudgets">Save budgets</button>
 </section>
 
 <!-- SETUP -->
@@ -509,8 +472,6 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
   <button data-pane="add"><span class="ico">＋</span>Add</button>
   <button data-pane="txns"><span class="ico">☰</span>Entries</button>
   <button data-pane="trends"><span class="ico">◫</span>Trends</button>
-  <button data-pane="cashflow"><span class="ico">₹</span>Cashflow</button>
-  <button data-pane="budget"><span class="ico">◔</span>Budget</button>
   <button data-pane="setup"><span class="ico">⚙</span>Setup</button>
 </nav>
 
@@ -741,7 +702,6 @@ function renderDash(){
   $("kSpend").textContent=fmt(sp);$("kIncome").textContent=fmt(inc);
   const top=Object.entries(bd).sort((a,b)=>b[1]-a[1])[0];
   $("kTop").textContent=top?top[0]+" · "+fmt(top[1]):"—";
-  $("kCount").textContent=data.txns.filter(t=>monthLabel(t.date)===m).length;
 
   const months=allMonths(),i=months.indexOf(m),win=months.slice(Math.max(0,i-11),i+1);
   if(charts.trend)charts.trend.destroy();
@@ -763,13 +723,13 @@ function renderDash(){
   const dl=t8.map(e=>e[0]).concat(rest>0?["Other categories"]:[]);
   const dv=t8.map(e=>e[1]).concat(rest>0?[rest]:[]);
   if(charts.donut)charts.donut.destroy();
-  if(dv.length)charts.donut=new Chart($("chDonut"),{type:"doughnut",
+  if(dv.length&&$("chDonut"))charts.donut=new Chart($("chDonut"),{type:"doughnut",
     data:{labels:dl,datasets:[{data:dv,backgroundColor:PALETTE,borderWidth:2,borderColor:"#fff"}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:"58%",
       plugins:{legend:{display:false},
         tooltip:{callbacks:{label:c=>" "+c.label+": "+fmt(c.parsed)+" ("+Math.round(c.parsed/segTotal*100)+"%)"}}}}});
   donutOthers=ent.slice(8).map(e=>e[0]);
-  const lg=$("donutLegend");
+  const lg=$("donutLegend")||{querySelectorAll:()=>[]};
   lg.innerHTML=dv.length?'<div class="lgd">'+dl.map((n,i)=>
     `<button class="lgi" data-dcat="${n}" aria-expanded="false">
        <span class="cv">›</span>
@@ -784,20 +744,6 @@ function renderDash(){
   lg.querySelectorAll(".lgi").forEach((b,i)=>b.onclick=()=>toggleDonutCat(b,$("dd-"+i),m));
 
   renderInsights();
-  const bc=$("budgetCheck");bc.innerHTML="";
-  const rows=Object.entries(data.budgets).filter(([,b])=>b>0)
-    .map(([c,b])=>({c,b,a:spendFor(m,c)})).filter(r=>r.a>0)
-    .sort((x,y)=>(y.a/y.b)-(x.a/x.b)).slice(0,10);
-  if(!rows.length){bc.innerHTML='<div class="empty">No spending recorded for this month yet.</div>';return}
-  rows.forEach(r=>{
-    const pct=Math.min(100,r.b?r.a/r.b*100:0),over=r.a>r.b,d=document.createElement("div");
-    d.style.padding="7px 0";
-    d.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px">
-      <strong>${r.c}</strong><span class="num">${fmt(r.a)} / ${fmt(r.b)}</span></div>
-      <div class="bar"><i class="${over?'over':''}" style="width:${pct}%"></i></div>
-      <div class="bmeta">${over?"Over by "+fmt(r.a-r.b):fmt(r.b-r.a)+" left"}</div>`;
-    bc.appendChild(d);
-  });
 }
 function mergedRows(){
   const fm=$("fMonth").value,fw=$("fWho").value,fc=$("fCat").value;
@@ -989,7 +935,7 @@ function renderCashflow(){
 
   // Bars: in (green) vs out (red)
   if(charts.cf)charts.cf.destroy();
-  charts.cf=new Chart($("chCashflow"),{type:"bar",
+  if($("chCashflow"))charts.cf=new Chart($("chCashflow"),{type:"bar",
     data:{labels:win,datasets:[
       {label:"Income",data:inA,backgroundColor:"#217A54",borderRadius:3,stack:"a"},
       {label:"Spent",data:outA,backgroundColor:"#B5402C",borderRadius:3,stack:"b"},
@@ -1003,7 +949,7 @@ function renderCashflow(){
 
   // Cumulative running balance
   if(charts.cum)charts.cum.destroy();
-  charts.cum=new Chart($("chCumulative"),{type:"line",
+  if($("chCumulative"))charts.cum=new Chart($("chCumulative"),{type:"line",
     data:{labels:win,datasets:[{label:"Running balance",data:cumA,
       borderColor:"#1C2B3A",backgroundColor:"rgba(28,43,58,.06)",fill:true,
       tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:2.5}]},
@@ -1014,7 +960,7 @@ function renderCashflow(){
         y:{ticks:{font:{size:10},callback:v=>"₹"+Math.round(v/1000)+"K"},grid:{color:"#EFEDE6"}}}}});
 
   const cend=cumA[cumA.length-1];
-  $("cfCumNote").innerHTML="Income minus spending minus investment since "+win[0]+", ending at <strong>"+fmt(cend)+"</strong>. This is uncommitted cash left after living costs and investing — money invested is not a loss, it has moved into assets you still hold.";
+  var _ccn=$("cfCumNote");if(_ccn)_ccn.innerHTML="Income minus spending minus investment since "+win[0]+", ending at <strong>"+fmt(cend)+"</strong>. This is uncommitted cash left after living costs and investing — money invested is not a loss, it has moved into assets you still hold.";
 
   // Table
   let html='<table class="mtx"><thead><tr><th class="nm">Month</th>'+
@@ -1039,7 +985,7 @@ function renderCashflow(){
   $("cfTable").innerHTML=html+'</tbody><tfoot>'+trow+'</tfoot></table>';
 }
 function renderBudgetEdit(){
-  const be=$("budgetEdit");be.innerHTML="";
+  const be=$("budgetEdit");if(!be)return;be.innerHTML="";
   CATS.filter(c=>!["Reimburse","Other","Water","Cash"].includes(c)).forEach(c=>{
     const r=document.createElement("div");r.className="brow";
     r.innerHTML=`<span class="bcat">${c}</span>
@@ -1103,7 +1049,6 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   if(b.dataset.pane==="dash")renderDash();
   if(b.dataset.pane==="txns")renderTxns();
   if(b.dataset.pane==="trends"){renderTopTrend();renderMatrix();}
-  if(b.dataset.pane==="cashflow")renderCashflow();
   window.scrollTo(0,0);
 });
 $("whoChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;who=c.dataset.who;
@@ -1128,7 +1073,7 @@ $("typeChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;etype=
   }
   $("typeHint").textContent=TYPEHINT[etype]||"";};
 $("dashMonth").onchange=renderDash;
-$("donutSeg").onclick=e=>{const b=e.target.closest(".seg");if(!b)return;
+var _ds=$("donutSeg");if(_ds)_ds.onclick=e=>{const b=e.target.closest(".seg");if(!b)return;
   donutSeg=b.dataset.seg;
   $("donutSeg").querySelectorAll(".seg").forEach(x=>x.classList.toggle("on",x===b));
   renderDash();};
@@ -1136,7 +1081,7 @@ $("trendRange").onchange=renderMatrix;
 $("topN").onchange=renderTopTrend;
 $("smooth").onchange=renderTopTrend;
 $("exclOneoff").onchange=()=>{renderTopTrend();renderMatrix()};
-$("trendCat").onchange=()=>renderCatChart(trendMonths(),buildMatrix(trendMonths()));
+var _tc=$("trendCat");if(_tc)_tc.onchange=()=>renderCatChart(trendMonths(),buildMatrix(trendMonths()));
 $("fMonth").onchange=()=>renderTxns();
 $("fWho").onchange=()=>renderTxns();
 $("fCat").onchange=()=>renderTxns();
@@ -1161,7 +1106,7 @@ $("saveBtn").onclick=async()=>{
     catch(e){setSync("off","Sync failed");toast("Saved locally — Drive sync failed",true)}}
   $("saveBtn").disabled=false;
 };
-$("saveBudgets").onclick=async()=>{
+var _sb=$("saveBudgets");if(_sb)_sb.onclick=async()=>{
   $("budgetEdit").querySelectorAll("input").forEach(i=>{data.budgets[i.dataset.cat]=parseFloat(i.value)||0});
   data.budgetsTs=Date.now();saveLocal();renderDash();
   toast("Budgets saved");
@@ -1319,7 +1264,7 @@ function renderTopTrend(){
       `<td class="c">${tr}</td>`+
       `<td class="c">${Math.round(Math.max(...r.a)).toLocaleString("en-IN")}</td></tr>`;
   });
-  $("topTable").innerHTML=html+"</tbody></table>";
+  var _tt=$("topTable");if(_tt)_tt.innerHTML=html+"</tbody></table>";
 }
 function trendMonths(){
   const all=allMonths(),n=parseInt($("trendRange").value)||0;
@@ -1359,16 +1304,18 @@ function renderMatrix(){
     `<td class="c">${Math.round(totals.reduce((s,v)=>s+v,0)).toLocaleString("en-IN")}</td><td></td></tr></tfoot></table>`;
   $("matrixWrap").innerHTML=html;
 
+  if($("trendCat")){
   const keep=$("trendCat").value;
   const cats=rows.map(r=>r.c);
   $("trendCat").innerHTML=cats.map(c=>`<option>${c}</option>`).join("");
   $("trendCat").value=cats.includes(keep)?keep:cats[0];
   renderCatChart(months,idx);
+  }
 }
 function renderCatChart(months,idx){
-  const c=$("trendCat").value;if(!c||!idx[c])return;
+  const _t=$("trendCat");if(!_t)return;const c=_t.value;if(!c||!idx[c])return;
   if(charts.cat)charts.cat.destroy();
-  charts.cat=new Chart($("chCat"),{type:"bar",
+  if($("chCat"))charts.cat=new Chart($("chCat"),{type:"bar",
     data:{labels:months,datasets:[{label:c,data:idx[c],backgroundColor:"#D98E2B",borderRadius:4}]},
     options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>" "+fmt(x.parsed.y)}}},
