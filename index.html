@@ -223,6 +223,15 @@ margin:0 0 10px;cursor:pointer;text-transform:none;letter-spacing:0}
 padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
 .k.red{background:#FDEEEB;color:#B5402C}.k.amber{background:#FFF8E6;color:#8A6314}
 .k.green{background:#EAF6EF;color:#217A54}.k.blue{background:#EDF3FA;color:#2A5B8C}
+.mv{border-radius:12px;padding:12px 13px;margin-bottom:11px;border:1px solid var(--line);border-left-width:4px}
+.mv .mvh{font-weight:600;font-size:14.5px;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.mv .mvs{font-size:12px;color:var(--muted);line-height:1.5}
+.mv.red{background:#FDEEEB;border-left-color:#B5402C}
+.mv.amber{background:#FFF8E6;border-left-color:#D98E2B}
+.mv.green{background:#EAF6EF;border-left-color:#217A54}
+.mv.blue{background:#EDF3FA;border-left-color:#2A5B8C}
+.kpi .sub{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+.kpi .val.pos{color:#217A54}.kpi .val.neg{color:#B5402C}
 .note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:9px}
 .chartbox{position:relative;height:230px}.chartbox.tall{height:275px}
 .empty{text-align:center;color:var(--muted);font-size:14px;padding:24px 10px;line-height:1.6}
@@ -298,10 +307,11 @@ padding:1px 7px;border-radius:4px;margin-bottom:5px;font-weight:600}
     <select id="dashMonth" aria-label="Select month"></select>
     <span class="t">Dashboard for this month</span>
   </div>
+  <div class="mv blue" id="dashVerdict" style="display:none"></div>
   <div class="kpis">
     <div class="kpi"><div class="lbl">Month spend</div><div class="val num" id="kSpend">—</div></div>
     <div class="kpi"><div class="lbl">Month income</div><div class="val num" id="kIncome">—</div></div>
-    <div class="kpi"><div class="lbl">Top category</div><div class="val" id="kTop" style="font-size:15px">—</div></div>
+    <div class="kpi"><div class="lbl">Saved this month</div><div class="val num" id="kSaved">—</div><div class="sub" id="kSavedSub">—</div></div>
   </div>
   <h2>Spend vs income · last 12 months</h2>
   <div class="card"><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
@@ -700,8 +710,21 @@ function renderDash(){
   const m=$("dashMonth").value;if(!m)return;
   const sp=totalSpend(m),inc=totalIncome(m),bd=breakdown(m);
   $("kSpend").textContent=fmt(sp);$("kIncome").textContent=fmt(inc);
-  const top=Object.entries(bd).sort((a,b)=>b[1]-a[1])[0];
-  $("kTop").textContent=top?top[0]+" · "+fmt(top[1]):"—";
+  const saved=inc-sp, sr=inc>0?Math.round(saved/inc*100):null;
+  const kse=$("kSaved");
+  kse.textContent=sr!=null?sr+"%":"—";
+  kse.classList.remove("pos","neg");
+  if(sr!=null)kse.classList.add(saved>=0?"pos":"neg");
+  {const mo=allMonths(),mi=mo.indexOf(m);
+   const pr=mo.slice(Math.max(0,mi-6),mi)
+     .map(p=>{const pi=totalIncome(p);return pi>0?(pi-totalSpend(p))/pi*100:null}).filter(v=>v!=null);
+   const avg=pr.length?Math.round(pr.reduce((s,v)=>s+v,0)/pr.length):null;
+   let sub=sr==null?"No income logged this month":(saved>=0?fmt(saved)+" kept":fmt(-saved)+" short");
+   if(sr!=null&&avg!=null)sub+=` · ${sr>=avg?"↑":"↓"} vs ${avg}% avg`;
+   $("kSavedSub").textContent=sub;}
+  const v=monthlyVerdict(m),mv=$("dashVerdict");
+  if(mv){mv.className="mv "+v.tone;mv.style.display="";
+    mv.innerHTML=`<div class="mvh">${v.head}</div><div class="mvs">${v.sub}</div>`;}
 
   const months=allMonths(),i=months.indexOf(m),win=months.slice(Math.max(0,i-11),i+1);
   if(charts.trend)charts.trend.destroy();
@@ -1363,6 +1386,50 @@ function toggleDonutCat(btn,panel,month){
   }
   panel.style.display="block";
 }
+function monthlyVerdict(m){
+  const months=allMonths(),i=months.indexOf(m);
+  if(i<0)return{tone:"blue",head:"No data for this month",sub:"Pick a month that has entries."};
+  const idx=buildMatrix(months);
+  const rec=c=>!ONEOFF.includes(c)&&!NONSPEND.includes(c)&&c!=="Income";
+  const sp=totalSpend(m),inc=totalIncome(m);
+  if(inc>0&&sp>inc)
+    return{tone:"red",head:`Spent ${fmt(sp-inc)} more than you earned`,
+      sub:`${m}: ${fmt(sp)} spent against ${fmt(inc)} income. The gap came out of savings.`};
+  const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),h=b.length>>1;return b.length%2?b[h]:(b[h-1]+b[h])/2;};
+  let spike=null;
+  Object.keys(idx).filter(rec).forEach(c=>{
+    const cur=idx[c][i]||0;if(cur<3000)return;
+    const prior=months.slice(Math.max(0,i-12),i).map(p=>idx[c][months.indexOf(p)]||0).filter(v=>v>0);
+    if(prior.length<3)return;
+    const med=median(prior);if(med<=0)return;
+    const mult=cur/med;
+    if(mult>=1.8&&cur-med>=3000&&(!spike||cur-med>spike.score))spike={c,cur,med,mult,score:cur-med};
+  });
+  if(spike){
+    const mu=spike.mult>=3?`${Math.round(spike.mult)}× your usual ${fmt(spike.med)}`
+      :`+${Math.round((spike.mult-1)*100)}% vs your usual ${fmt(spike.med)}`;
+    return{tone:"amber",head:`${spike.c} ${fmt(spike.cur)} — ${mu}`,
+      sub:`Every other category in ${m} is in its normal range. Worth a look if this wasn't planned.`};
+  }
+  const sr=inc>0?Math.round((inc-sp)/inc*100):null;
+  return{tone:"green",head:"Normal month — nothing unusual",
+    sub:sr!=null?`Every category is in its usual range, and you kept ${sr}% of income.`
+      :`Every category is in its usual range.`};
+}
+function recurringScan(){
+  const months=allMonths(),recentCut=months.slice(-12),rset=new Set(recentCut);
+  const items=[];
+  data.txns.forEach(t=>{if(t.type!=="income"&&t.amt>0)items.push({m:monthLabel(t.date),cat:normCat(t.cat),amt:t.amt})});
+  HTX.forEach(h=>{if(h[2]>0)items.push({m:monthLabel(h[0]),cat:normCat(h[1]),amt:h[2]})});
+  const skip=new Set(["Investment","Income",...NONSPEND]);
+  const g={};
+  items.filter(x=>rset.has(x.m)&&!skip.has(x.cat)).forEach(x=>{
+    const key=x.cat+"|"+Math.round(x.amt/50)*50;
+    (g[key]=g[key]||{cat:x.cat,amt:x.amt,ms:new Set()}).ms.add(x.m);
+  });
+  return Object.values(g).filter(o=>o.ms.size>=3&&o.amt>=200)
+    .map(o=>({cat:o.cat,amt:o.amt,n:o.ms.size})).sort((a,b)=>b.amt-a.amt);
+}
 function renderInsights(){
   const box=$("insights"),cnt=$("insightCount");if(!box)return;
   const m=$("dashMonth").value;
@@ -1464,6 +1531,15 @@ function renderInsights(){
   const oneoffTot=ONEOFF.reduce((s,c)=>s+(idx[c]?idx[c][i]||0:0),0);
   if(oneoffTot>0&&sp>0)add("blue","One-off spending this month",
     `${fmt(oneoffTot)} went to one-time items (${Math.round(oneoffTot/sp*100)}% of the month). These are excluded from trend charts.`);
+
+  const rc=recurringScan();
+  if(rc.length){
+    const tot=rc.reduce((s,r)=>s+r.amt,0);
+    add("blue","Recurring charges · your monthly run-rate",
+      `About ${fmt(tot)} repeats every month — your baseline cost to run the household before any one-off spending. `+
+      `Main ones: `+rc.slice(0,6).map(r=>`${r.cat} ~${fmt(r.amt)}`).join(" · ")+
+      `. Anything here you no longer use is the easiest cut.`);
+  }
 
   cnt.textContent=out.length;
   box.innerHTML=out.length?out.map(o=>
